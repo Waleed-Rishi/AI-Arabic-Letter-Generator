@@ -1,0 +1,5228 @@
+{
+  "name": "AI-Arabic-Letter-Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "e72321f9-9b61-4751-b468-cb9f1ae661a9",
+      "name": "24 - Generate Letter Draft - Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        1232
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "d1502b38-8213-4ef1-9a1e-8703ca654ada",
+      "name": "32 - AI Revision - Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        2224
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "a7afd4d5-a05a-4311-8cd1-1b75d94868af",
+      "name": "01 - Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        1120
+      ],
+      "webhookId": "d34ff5fd-92cd-4d87-8177-0cfc160b83dc"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const u = $json;\n\nconst isCallback = !!u.callback_query;\n\nconst chatId =\n  u.message?.chat?.id ??\n  u.callback_query?.message?.chat?.id ??\n  null;\n\nconst userId =\n  u.message?.from?.id ??\n  u.callback_query?.from?.id ??\n  null;\n\nconst text =\n  u.message?.text ??\n  u.callback_query?.data ??\n  '';\n\nconst callbackQueryId =\n  u.callback_query?.id ?? null;\n\nconst callbackData =\n  u.callback_query?.data ?? null;\n\nconst messageId =\n  u.message?.message_id ??\n  u.callback_query?.message?.message_id ??\n  null;\n\nreturn {\n  json: {\n    chat_id: String(chatId),\n    telegram_user_id: String(userId),\n\n    is_callback: isCallback,\n\n    text: String(text || '').trim(),\n\n    callback_query_id: callbackQueryId,\n    callback_data: callbackData,\n\n    message_id: messageId,\n\n    received_at: new Date().toISOString()\n  }\n};\n"
+      },
+      "id": "583773d4-59d0-4b75-8abd-565e76255b8b",
+      "name": "02 - Normalize Telegram Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bdeef63e-b63b-45d8-9a02-3a3980c9fb6f",
+              "leftValue": "={{ $json.is_callback }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8b93c544-03f8-4ff7-8869-9ee92d3b7e40",
+      "name": "03 - Is Callback?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('02 - Normalize Telegram Update').item.json.callback_query_id }}",
+        "additionalFields": {
+          "show_alert": false
+        }
+      },
+      "id": "79faea08-416f-41fe-baea-8e0cf9ed6d90",
+      "name": "04 - Telegram Answer Callback",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        1008
+      ],
+      "webhookId": "fe499a85-ec20-43d4-bde4-5748d7477434"
+    },
+    {
+      "parameters": {
+        "operation": "rowExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}"
+            }
+          ]
+        }
+      },
+      "id": "36e05f14-5372-4949-8733-a9a7a9ed566c",
+      "name": "05 - Session Exists",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        1136
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "efd1f9e1-446d-4f8b-aeae-6220aed119a7",
+              "leftValue": "={{ Object.keys($json).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "933b9f6e-ad80-4527-9fb1-70859b24d31c",
+      "name": "05a - Session Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+            "state": "WAITING_EMAIL",
+            "revision_count": 0,
+            "created_at": "={{ $now.toISO() }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8312ff90-a8ec-42b4-b42a-e9b183477331",
+      "name": "06 - Create New Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "📧 البريد الإلكتروني\n\nأرسل البريد الإلكتروني الذي تريد إرسال الخطاب النهائي إليه:",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a17d0983-f4a0-4ff8-9000-444c891b3926",
+      "name": "07 - Ask Email",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1792,
+        1280
+      ],
+      "webhookId": "6a2efc1e-796a-45e8-8a25-3b6124490825"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "58ead67e-6b1c-4f3e-96b5-8506b57eeae7",
+      "name": "08 - Get Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const incoming = $('02 - Normalize Telegram Update').item.json;\nconst session = $('08 - Get Session').item.json;\n\nreturn {\n  json: {\n    ...session,\n\n    current_text: incoming.text,\n    current_callback: incoming.callback_data,\n    is_callback: incoming.is_callback,\n    callback_query_id: incoming.callback_query_id,\n    message_id: incoming.message_id,\n\n    chat_id: incoming.chat_id,\n    telegram_user_id: incoming.telegram_user_id\n  }\n};\n"
+      },
+      "id": "5dbf1c67-851e-423a-b3f4-d9eb9ab6d3a5",
+      "name": "09 - Build Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d001eb97-4437-4dcf-ad12-3d4516e502d5",
+                    "leftValue": "={{ $json.state === 'WAITING_EMAIL' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_EMAIL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4d8ee367-9203-4a0f-9144-2eaaed685120",
+                    "leftValue": "={{ $json.state === 'WAITING_SUBJECT' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_SUBJECT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1c50e994-613e-4f1f-8b44-56f47779eb72",
+                    "leftValue": "={{ $json.state === 'WAITING_DATE' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_DATE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "77a8bccd-a371-4e66-9db6-3c5d451a00e3",
+                    "leftValue": "={{ $json.state === 'WAITING_REFERENCE' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_REFERENCE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d6042751-111a-47a9-8552-c083ab29727b",
+                    "leftValue": "={{ $json.state === 'WAITING_RECIPIENTS' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_RECIPIENTS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2efc3272-d5a8-4ec6-b44e-9fd8022a503d",
+                    "leftValue": "={{ $json.state === 'WAITING_DETAILS' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_DETAILS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ec6822fa-372e-4319-a84f-2121cdde2ad4",
+                    "leftValue": "={{ $json.state === 'WAITING_APPROVAL' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_APPROVAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2d8dbf84-1f0f-491e-ae48-deb0b3461a6c",
+                    "leftValue": "={{ $json.state === 'WAITING_REVISION' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WAITING_REVISION"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "291b941e-9db4-48a4-9164-e8bee9fd4b2f",
+                    "leftValue": "={{ $json.state === 'EMAIL_FAILED' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "EMAIL_FAILED"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0bdbb8f-6d58-4453-97eb-3686954c6719",
+                    "leftValue": "={{ $json.state === 'GENERATION_FAILED' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GENERATION_FAILED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dd87d7b4-ecbf-43d6-99db-f992b164ac06",
+      "name": "10 - State Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2048,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const email = $json.current_text.trim();\n\nconst valid =\n  /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);\n\nreturn {\n  json: {\n    ...$json,\n    input_valid: valid,\n    new_email: email\n  }\n};\n"
+      },
+      "id": "5934b156-9a0c-4159-b3ea-3f75288769a2",
+      "name": "11 - Validate Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a62087a8-8575-4a61-9ff8-bdc670312058",
+              "leftValue": "={{ $json.input_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7c8ceeae-1316-4d5b-b554-2628ead02e68",
+      "name": "11a - Is Email Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "⚠️ البريد الإلكتروني غير صحيح.\nأرسل بريدًا مثل:\ntest@gmail.com",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "673f39f3-a483-41d1-ae46-daa58abbe6ee",
+      "name": "11b - Invalid Email",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2832,
+        192
+      ],
+      "webhookId": "875de7bb-08b5-4677-a781-9ce9bc15d7a5"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $json.new_email }}",
+            "state": "WAITING_SUBJECT",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6a217777-36d7-435c-b3f0-28de528014af",
+      "name": "12 - Save Email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2832,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "📝 موضوع الخطاب؟\n",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c023b062-5d74-4649-8ad7-36aa9e7141df",
+      "name": "13 - Ask Subject",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3088,
+        16
+      ],
+      "webhookId": "df8d0547-546b-4647-9db6-39ff59829ded"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "subject": "={{ $json.current_text }}",
+            "state": "WAITING_DATE",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "937b5d6c-4b70-49ea-900c-331dd3fe3cf3",
+      "name": "14 - Save Subject",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "📅 ما تاريخ الخطاب؟\n\nيمكنك كتابة:\nتاريخ اليوم\n15/5/2026",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "72a8fce1-4772-428a-a53f-58e1e08b548e",
+      "name": "15 - Ask Date",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        224
+      ],
+      "webhookId": "c0acc2a9-a514-4358-861b-1e46d1393f19"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const input = $json.current_text.trim();\n\nlet dateText = input;\n\nconst lower = input.toLowerCase();\n\nif (\n  lower === 'تاريخ اليوم' ||\n  lower === 'اليوم' ||\n  lower === 'today'\n) {\n  // توقيت السعودية صراحة (بدل new Date() الذي يعمل بتوقيت UTC على السيرفر)\n  dateText = $now.setZone('Asia/Riyadh').toFormat('yyyy-MM-dd');\n}\n\nreturn {\n  json: {\n    ...$json,\n    new_date: dateText\n  }\n};\n"
+      },
+      "id": "9b031d7a-877f-4974-9f61-59d08e4f3b06",
+      "name": "16 - Normalize Date",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.new_date }}",
+            "state": "WAITING_REFERENCE",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "51384373-4c14-4a16-9a4f-81b21d380bf6",
+      "name": "17 - Save Date",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "🔢 ما الرقم المرجعي للخطاب؟",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a9cf4e3d-8f35-403d-8ea6-5687f986b37e",
+      "name": "18 - Ask Reference",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2832,
+        432
+      ],
+      "webhookId": "7cd6a662-a3ac-41c2-868f-4999d6a3cff8"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reference": "={{ $json.current_text }}",
+            "state": "WAITING_RECIPIENTS",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "82cfd2a5-682f-44d1-94b5-2f4b84b54676",
+      "name": "19 - Save Reference",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "👤 من هم المستلمون؟\n\nمثال:\nوزارة الطاقة المحترمين\nسعادة مدير الإدارة",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cacc918b-f1bf-4aea-a366-ec1e1d7a629a",
+      "name": "20 - Ask Recipients",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        624
+      ],
+      "webhookId": "dd18ff50-de1a-4298-8d22-265788b5adb7"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recipients": "={{ $json.current_text }}",
+            "state": "WAITING_DETAILS",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c5f578b9-bc89-4df1-8798-0994a2f2a527",
+      "name": "21 - Save Recipients",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "📌 ما المطلوب أو تفاصيل الخطاب؟\n\nاكتب التفاصيل التي تريد تضمينها في الخطاب.\nمثال:\nنبذه عن الشركة\n\nإذا لم توجد تفاصيل إضافية اكتب:\nلا يوجد",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1918be81-15c4-463c-baac-ffd61b12dff3",
+      "name": "22 - Ask Details",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        832
+      ],
+      "webhookId": "7fc2f164-8213-4237-945e-7ba98cf5c36c"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "details": "={{ $json.current_text }}",
+            "state": "GENERATING",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1122f055-cd87-4f52-94cb-50c1cf458c5d",
+      "name": "23 - Save Details",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let draft =\n  $json.message?.content ??\n  $json.text ??\n  $json.output ??\n  $json.content ??\n  '';\n\ndraft = String(draft)\n  .replace(/^```[\\s\\S]*?\\n/, '')\n  .replace(/```$/,'')\n  .trim();\n\ndraft = draft\n  .replace(/^السلام عليكم ورحمة الله وبركاته[،,]?\\s*/i, '')\n  .replace(/\\s*وتفضلوا بقبول فائق الاحترام والتقدير[،,]?\\s*$/i, '')\n  .trim();\n\nreturn {\n  json: {\n    ...$('09 - Build Context').item.json,\n    draft\n  }\n};\n"
+      },
+      "id": "78250af6-841f-4cb3-8a71-e87d354ca5c6",
+      "name": "25 - Extract Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draft": "={{ $json.draft }}",
+            "state": "WAITING_APPROVAL",
+            "revision_count": 0,
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c44f6d43-198a-4277-ba8f-32b8cdaf7b9f",
+      "name": "26 - Save Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// حد رسالة Telegram 4096 حرفًا — نقسم المسودة على حدود الفقرات (≤ 3500 حرف لكل جزء).\n// آخر جزء يُرسل مع أزرار الاعتماد (27)، وما قبله يُرسل بدون أزرار (26c).\nconst LIMIT = 3500;\nconst HEADER = '📄 مسودة الخطاب:\\n\\n';\nconst FOOTER = '\\n\\n━━━━━━━━━━━━━━━━━━\\n\\nهل النص مناسب؟\\n\\nفي حال اختيار \"اعتماد الخطاب\" قط يستغرق التنفيذ بعض الوقت';\n\nconst draft = String($json.draft ?? '');\nconst pieces = [];\nfor (const para of (HEADER + draft).split(/\\n{2,}/)) {\n  // فقرة أطول من الحد نفسه تُقطع قطعًا ثابتًا\n  for (let i = 0; i < para.length; i += LIMIT) pieces.push(para.slice(i, i + LIMIT));\n}\n\nconst parts = [];\nlet current = '';\nfor (const p of pieces) {\n  const next = current ? current + '\\n\\n' + p : p;\n  if (next.length > LIMIT && current) {\n    parts.push(current);\n    current = p;\n  } else {\n    current = next;\n  }\n}\nif (current || !parts.length) parts.push(current);\n\nif ((parts[parts.length - 1] + FOOTER).length > 4096) parts.push('');\nparts[parts.length - 1] += FOOTER;\n\nreturn {\n  json: {\n    chat_id: $json.chat_id,\n    earlier_parts: parts.slice(0, -1),\n    last_part: parts[parts.length - 1].trim(),\n  },\n};\n"
+      },
+      "id": "32852571-dc4f-47bc-9b8d-05e9d209369f",
+      "name": "26a - Split Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// أجزاء المسودة قبل الأخير (قد تكون صفرًا → لا يُرسل شيء من هذا الفرع)\nreturn $('26a - Split Draft').first().json.earlier_parts.map((text) => ({ json: { text } }));\n"
+      },
+      "id": "e3475662-09bb-4661-855a-359dcfaefeb2",
+      "name": "26b - Earlier Parts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3616,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b5257e0b-a4ae-412e-8141-05c78611cfe0",
+      "name": "26c - Send Draft Part",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3872,
+        800
+      ],
+      "webhookId": "e0eb098e-b4a9-4082-b1ec-f3027f2e1a4c"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "={{ $('26a - Split Draft').item.json.last_part }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ اعتماد الخطاب",
+                    "additionalFields": {
+                      "callback_data": "APPROVE"
+                    }
+                  },
+                  {
+                    "text": "✏️ تعديل الخطاب",
+                    "additionalFields": {
+                      "callback_data": "EDIT"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "❌ إلغاء",
+                    "additionalFields": {
+                      "callback_data": "CANCEL"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ab5e83e3-40ca-4bb9-93a5-e1593fce44be",
+      "name": "27 - Send Draft",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3616,
+        992
+      ],
+      "webhookId": "b0833943-0083-49cc-81af-8e5f035964a4"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d1283c9d-2355-4587-b24f-081e94271cd0",
+                    "leftValue": "={{ $json.current_callback === 'APPROVE' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "APPROVE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8ed1fc2a-15f2-41dd-9a03-d1ad3d6726af",
+                    "leftValue": "={{ $json.current_callback === 'EDIT' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "EDIT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fe9a3fe2-785a-4306-948d-ba054bf86edc",
+                    "leftValue": "={{ $json.current_callback === 'CANCEL' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CANCEL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fb6caa48-bb14-463e-931a-082331f8c4d3",
+      "name": "28 - Approval Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2304,
+        1392
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "GENERATING",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ef3846d8-52a1-4331-a2f2-b45b269b0429",
+      "name": "29 - Start Generation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "WAITING_REVISION",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a38dfa0b-f5af-4831-875b-a8516fad944d",
+      "name": "30 - Start Revision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "✏️ ما التعديلات المطلوبة على الخطاب؟",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1fc8cc43-7106-484a-bd79-fd35eca52d40",
+      "name": "31 - Ask Revision",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2832,
+        1600
+      ],
+      "webhookId": "64123279-471d-469c-a979-ce3e73b08ccc"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "247d00c1-be15-41a8-a3ef-131aa3d31fcd",
+      "name": "28a - Cancel Delete Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        1792
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "❌ تم إلغاء إنشاء الخطاب.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3fceee08-1d69-4346-b10b-09366e96cfb4",
+      "name": "28b - Cancel Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2832,
+        1792
+      ],
+      "webhookId": "692f4343-28b7-404a-a19f-2967b0b23d58"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let revised =\n  $json.message?.content ??\n  $json.text ??\n  $json.output ??\n  $json.content ??\n  '';\n\nrevised = String(revised)\n  .replace(/^```[\\s\\S]*?\\n/, '')\n  .replace(/```$/, '')\n  .trim();\n\nrevised = revised\n  .replace(/^السلام عليكم ورحمة الله وبركاته[،,]?\\s*/i, '')\n  .replace(/\\s*وتفضلوا بقبول فائق الاحترام والتقدير[،,]?\\s*$/i, '')\n  .trim();\n\nreturn {\n  json: {\n    ...$('09 - Build Context').item.json,\n    revised_draft: revised\n  }\n};\n"
+      },
+      "id": "cc6582a5-a3a7-47df-abf1-fabac5b80ab7",
+      "name": "32a - Extract Revised Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "draft": "={{ $json.revised_draft }}",
+            "revision_count": "={{ Number($json.revision_count || 0) + 1 }}",
+            "state": "WAITING_APPROVAL",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "03fed40d-db9d-42f7-b37a-c30bfe3422e3",
+      "name": "33 - Save Revised Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2848,
+        1984
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  json: {\n    chat_id: $json.chat_id,\n\n    email: $json.email,\n\n    date: $json.date,\n\n    refNumber: $json.reference,\n\n    subject: $json.subject,\n\n    recipients: $json.recipients,\n\n    body: $json.draft\n  }\n};\n"
+      },
+      "id": "b32d7ce6-a8fb-4d33-b5fe-703aae6ad749",
+      "name": "34 - Prepare Renderer Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"date\": {{ JSON.stringify($json.date) }},\n  \"refNumber\": {{ JSON.stringify($json.refNumber) }},\n  \"subject\": {{ JSON.stringify($json.subject) }},\n  \"recipients\": {{ JSON.stringify($json.recipients) }},\n  \"body\": {{ JSON.stringify($json.body) }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "0d84ade3-23e1-47a0-b85c-cd3cc6535d87",
+      "name": "35 - Generate DOCX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3088,
+        1376
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "pdf"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "407bf5c2-fd07-42b7-bbc7-d0edb2bc83a0",
+      "name": "36 - Generate PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3344,
+        1360
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// HTTP Request (Response = File) يُرجع json فارغًا — نعيد بيانات الطلب من 29 و34،\n// ونجمع الملفين: Word من 35 (data) وPDF من 36 (pdf)\n$input.item.json = {\n  ...$('29 - Start Generation').item.json,\n  ...$('34 - Prepare Renderer Payload').item.json\n};\n$input.item.binary = {\n  data: $('35 - Generate DOCX').item.binary.data,\n  pdf: $('36 - Generate PDF').item.binary.pdf\n};\nconst bin = $input.item.binary;\n\nconst ref = String($input.item.json.refNumber || 'letter')\n  .replace(/[\\\\/:*?\"<>|]/g, '-')\n  .trim();\n\nif (bin?.data) {\n  bin.data.fileName = `خطاب_${ref}.docx`;\n  bin.data.mimeType =\n    'application/vnd.openxmlformats-officedocument.wordprocessingml.document';\n}\n\nif (bin?.pdf) {\n  bin.pdf.fileName = `خطاب_${ref}.pdf`;\n  bin.pdf.mimeType = 'application/pdf';\n}\n\nreturn $input.item;\n"
+      },
+      "id": "0b7efe56-b8fc-4818-878c-f0910d12863c",
+      "name": "37 - Rename Binary Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3616,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "name": "={{ $json.reference }}",
+        "driveId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_DRIVE_FOLDER_ID"
+        },
+        "options": {}
+      },
+      "id": "75fa9d5f-7910-41a1-a5f4-a7d1466f6754",
+      "name": "37a - Create Letter Folder",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3872,
+        1344
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// OneDrive (Create Folder) يُرجع بيانات المجلد فقط — نعيد الطلب والملفات من 37\nconst prev = $('37 - Rename Binary Files').item;\nreturn {\n  json: { ...prev.json, folder_id: $json.id },\n  binary: prev.binary\n};\n"
+      },
+      "id": "63aa9be4-d3bf-46b1-a75c-9d10a2e32b63",
+      "name": "37b - Restore Payload (Folder)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4128,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "name": "=خطاب_{{ $json.refNumber }}.docx",
+        "driveId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folder_id }}"
+        },
+        "options": {}
+      },
+      "id": "c2e70412-4e8e-4ef3-8bea-37d237b31590",
+      "name": "38 - Upload DOCX",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4368,
+        1328
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Drive Upload يُرجع بيانات الملف فقط — نعيد الطلب والملفات، ونحفظ ID ورابط Word\nconst prev = $('37b - Restore Payload (Folder)').item;\nconst id = $json.id ?? '';\nreturn {\n  json: { ...prev.json, docx_file_id: id, docx_url: id ? `https://drive.google.com/file/d/${id}/view` : '' },\n  binary: prev.binary\n};\n"
+      },
+      "id": "db93c3a0-5657-49f3-86ce-23333a58b132",
+      "name": "38a - Restore Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4656,
+        1312
+      ]
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "pdf",
+        "name": "=خطاب_{{ $json.refNumber }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.folder_id }}"
+        },
+        "options": {}
+      },
+      "id": "56a5ec0b-bfce-48a6-8038-9cd39c8bd86a",
+      "name": "39 - Upload PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4912,
+        1312
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// نعيد الطلب والملفات بعد رفع PDF، ونحفظ ID ورابط PDF\nconst prev = $('38a - Restore Payload').item;\nconst id = $json.id ?? '';\nreturn {\n  json: { ...prev.json, pdf_file_id: id, pdf_url: id ? `https://drive.google.com/file/d/${id}/view` : '' },\n  binary: prev.binary\n};\n"
+      },
+      "id": "28408680-d7e6-428b-b14b-e77f0a60bb2d",
+      "name": "39a - Restore Final Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5168,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// نقطة التقاء مسارين قبل Gmail:\n//  1) الإرسال الأول: نعيد الطلب والملفات من 39a\n//  2) إعادة الإرسال (EMAIL_FAILED): الملفات من Google Drive (E3/E4) + بيانات الطلب من 09\nif ($('39a - Restore Final Payload').isExecuted) {\n  const prev = $('39a - Restore Final Payload').item;\n  return { json: prev.json, binary: prev.binary };\n}\n\nconst ctx = $('09 - Build Context').item.json;\nconst ref = String(ctx.reference || 'letter').replace(/[\\\\/:*?\"<>|]/g, '-').trim();\n\nconst docxItem = $('E3 - Download DOCX').item.binary;\nconst pdfItem = $('E4 - Download PDF').item.binary;\nconst data = { ...(docxItem.data), fileName: `خطاب_${ref}.docx`,\n  mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };\nconst pdf = { ...(pdfItem.pdf ?? pdfItem.data), fileName: `خطاب_${ref}.pdf`, mimeType: 'application/pdf' };\n\nreturn {\n  json: { ...ctx, refNumber: ctx.reference },\n  binary: { data, pdf }\n};\n"
+      },
+      "id": "f7afacbd-0f17-4492-9252-4924ea0be314",
+      "name": "40a - Restore Email Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5440,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }} - {{ $json.reference }}",
+        "message": "=<p>،السلام عليكم ورحمة الله وبركاته</p>  \n\n<p>.مرفق لكم الخطاب الرسمي</p>  \n<p> :الرقم المرجعي <strong>{{ $json.reference }}</strong> </p>  \n\n<p>.وتفضلوا بقبول خالص التحية والتقدير</p>",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data,pdf"
+              }
+            ]
+          }
+        }
+      },
+      "id": "23b3f36d-fb51-435e-9bb0-bb72e6837cd3",
+      "name": "41 - Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5680,
+        1296
+      ],
+      "webhookId": "3b3cc71a-81ce-4a25-b411-baa2f3718fbb",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('40a - Restore Email Payload').item.json.chat_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "47983090-4303-4285-b4d5-d6ac21fbfcf0",
+      "name": "42 - Delete Session",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        5952,
+        1216
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "=✅ تم إنشاء الخطاب وإرساله بنجاح.\n\n📧 تم الإرسال إلى:\n{{ $('40a - Restore Email Payload').item.json.email }}\n\n📌 الرقم المرجعي:\n{{ $('40a - Restore Email Payload').item.json.reference }}\n\n📄 تم إرسال نسختي Word وPDF إلى البريد الإلكتروني.\n\nملاحظة: تاكد من صندوق \"الرسائل غير المرغوب فيها\" او \"Spam\"",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "711f7b9f-93b0-4212-a6d8-b4d74ffbb458",
+      "name": "43 - Telegram Success",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6160,
+        1216
+      ],
+      "webhookId": "f60e14c1-3903-422e-a2af-26439bcfa46f"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('40a - Restore Email Payload').item.json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "EMAIL_FAILED",
+            "docx_file_id": "={{ $('40a - Restore Email Payload').item.json.docx_file_id }}",
+            "pdf_file_id": "={{ $('40a - Restore Email Payload').item.json.pdf_file_id }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c600c835-d5f2-4f53-b1b0-b4fea29644c6",
+      "name": "41a - Set Email Failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        5936,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "⚠️ تم إنشاء الخطاب والملفات بنجاح،\nلكن تعذر إرسال البريد الإلكتروني.\n\nلم يتم حذف الطلب، ويمكن إعادة محاولة الإرسال.\n\nإذا تكرر الخطاء, الرجاء التواصل مع your-email@example.com",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔁 إعادة الإرسال",
+                    "additionalFields": {
+                      "callback_data": "RETRY_EMAIL"
+                    }
+                  },
+                  {
+                    "text": "❌ إلغاء",
+                    "additionalFields": {
+                      "callback_data": "CANCEL"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ea7617e3-17e8-4972-bd1c-1b899b644523",
+      "name": "41b - Email Failed Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6192,
+        1376
+      ],
+      "webhookId": "b31fd185-8481-4bb8-b30c-e5fad2a44540"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d51cfca0-457d-4d21-930a-97044d5e35c2",
+                    "leftValue": "={{ $json.current_callback === 'RETRY_EMAIL' || $json.current_text === 'إعادة المحاولة' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "RETRY"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "84b65a0e-0eff-44ea-aa83-7fed8e076842",
+                    "leftValue": "={{ $json.current_callback === 'CANCEL' }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CANCEL"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other"
+        }
+      },
+      "id": "5dee4920-c13e-488c-9aab-29890ceca02e",
+      "name": "E1 - Retry Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2272,
+        2368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "GENERATING",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "84040242-0a21-485e-936f-aa81a4ff02ef",
+      "name": "E2 - Set Retrying",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        2352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('09 - Build Context').item.json.docx_file_id }}"
+        },
+        "options": {}
+      },
+      "id": "138ca2e6-7fb8-41f4-9293-60e5df88ca6f",
+      "name": "E3 - Download DOCX",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2752,
+        2352
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('09 - Build Context').item.json.pdf_file_id }}"
+        },
+        "options": {}
+      },
+      "id": "4fd0a7cf-3cb7-4c4b-8938-8a88ae5267ab",
+      "name": "E4 - Download PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2992,
+        2336
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "⚠️ لم يُرسل الخطاب بعد.\n\nاضغط \"🔁 إعادة الإرسال\" أو أرسل: إعادة المحاولة",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🔁 إعادة الإرسال",
+                    "additionalFields": {
+                      "callback_data": "RETRY_EMAIL"
+                    }
+                  },
+                  {
+                    "text": "❌ إلغاء",
+                    "additionalFields": {
+                      "callback_data": "CANCEL"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d1773c4e-5a28-42a0-9173-5e9fbfd2eb39",
+      "name": "E5 - Ask Retry",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2496,
+        2512
+      ],
+      "webhookId": "327a4c8e-e31d-446d-be33-76240a824fea"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "GENERATION_FAILED",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ef961934-20d7-479a-a6da-c83968eb5ea5",
+      "name": "G1 - Set Generation Failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('02 - Normalize Telegram Update').item.json.chat_id }}",
+        "text": "⚠️ حدث خطأ أثناء إنشاء الخطاب.\nأرسل \"إعادة المحاولة\" للمحاولة مرة أخرى.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "97687a68-b7d9-41a0-b475-1a05f7996f16",
+      "name": "G2 - Generation Failed Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3376,
+        2144
+      ],
+      "webhookId": "cd3689df-6bf3-48c9-9817-6a7b73baa00e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0d819a7e-398d-4f30-8242-dae364db378c",
+              "leftValue": "={{ !!$json.draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2553087f-330e-477c-a8b7-fd70ef76d866",
+      "name": "R1 - Has Draft?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2256,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "WAITING_APPROVAL",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f5f5a92c-c605-40ce-81b1-3178d5d41bfc",
+      "name": "R2 - Back To Approval",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        2688
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_arabic_letter_generator_active_letters"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "GENERATING",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "recipients",
+              "displayName": "recipients",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "draft",
+              "displayName": "draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "docx_file_id",
+              "displayName": "docx_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pdf_file_id",
+              "displayName": "pdf_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3bb0c279-aaf9-4c5e-a70d-0db745c55b44",
+      "name": "R3 - Retry Draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        2864
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=الموضوع:\n{{ $json.subject }}\n\nالتاريخ:\n{{ $json.date }}\n\nالرقم المرجعي:\n{{ $json.reference }}\n\nالمستلمون:\n{{ $json.recipients }}\n\nالتفاصيل:\n{{ $json.details }}\n\nاكتب متن الخطاب النهائي فقط.",
+        "options": {
+          "systemMessage": "أنت كاتب خطابات رسمية لشركة (الشركة)\n\nمهمتك كتابة متن خطاب رسمي سعودي باللغة العربية الفصحى.\n\nقواعد إلزامية:\n\n1. اكتب متن الخطاب فقط.\n2. لا تكتب:\n   - السلام عليكم ورحمة الله وبركاته\n   - وتفضلوا بقبول فائق الاحترام والتقدير\n   لأن قالب Word سيضيفهما تلقائيًا.\n3. لا تضف اسمًا أو رقمًا أو تاريخًا أو معلومة لم يقدمها المستخدم.\n4. لا تخترع وقائع.\n5. لا تضع Markdown.\n6. لا تستخدم عناوين مثل \"متن الخطاب\".\n7. اجعل النص رسميًا ومهنيًا ومباشرًا.\n8. استخدم فقرات واضحة، وافصل الفقرات بسطر فارغ.\n9. إذا كانت التفاصيل غير كافية، اكتب خطابًا رسميًا عامًا دون اختراع معلومات."
+        }
+      },
+      "id": "c8ec9bd1-cf78-4a89-a5f0-5287a3f5ec4c",
+      "name": "24 - Generate Letter Draft",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        1008
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=أنت محرر خطابات رسمية لشركة (الشركة).\n\nلديك المسودة الحالية:\n\n{{ $json.draft }}\n\nالتعديلات التي طلبها المستخدم:\n\n{{ $json.current_text }}\n\nقم بتعديل المسودة وفق طلب المستخدم.\n\nالقواعد:\n\n- أخرج متن الخطاب فقط.\n- لا تكتب السلام عليكم ورحمة الله وبركاته.\n- لا تكتب الخاتمة.\n- لا تخترع معلومات.\n- حافظ على المعنى الأساسي للخطاب.\n- لا تحذف معلومات صحيحة من المسودة إلا إذا طلب المستخدم ذلك.\n- استخدم العربية الفصحى الرسمية.\n- لا تستخدم Markdown.",
+        "options": {}
+      },
+      "id": "fed6528e-1d40-456a-b6d1-f04392b030c9",
+      "name": "32 - AI Revision",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        2000
+      ],
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "24 - Generate Letter Draft - Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "24 - Generate Letter Draft",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "32 - AI Revision - Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "32 - AI Revision",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 - Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "02 - Normalize Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Normalize Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "03 - Is Callback?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Is Callback?": {
+      "main": [
+        [
+          {
+            "node": "04 - Telegram Answer Callback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05 - Session Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Telegram Answer Callback": {
+      "main": [
+        [
+          {
+            "node": "05 - Session Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Session Exists": {
+      "main": [
+        [
+          {
+            "node": "05a - Session Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05a - Session Found?": {
+      "main": [
+        [
+          {
+            "node": "08 - Get Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "06 - Create New Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Create New Session": {
+      "main": [
+        [
+          {
+            "node": "07 - Ask Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 - Get Session": {
+      "main": [
+        [
+          {
+            "node": "09 - Build Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 - Build Context": {
+      "main": [
+        [
+          {
+            "node": "10 - State Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 - State Router": {
+      "main": [
+        [
+          {
+            "node": "11 - Validate Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "14 - Save Subject",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "16 - Normalize Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "19 - Save Reference",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "21 - Save Recipients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "23 - Save Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "28 - Approval Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "32 - AI Revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "E1 - Retry Router",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "R1 - Has Draft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 - Validate Email": {
+      "main": [
+        [
+          {
+            "node": "11a - Is Email Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11a - Is Email Valid?": {
+      "main": [
+        [
+          {
+            "node": "12 - Save Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "11b - Invalid Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 - Save Email": {
+      "main": [
+        [
+          {
+            "node": "13 - Ask Subject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14 - Save Subject": {
+      "main": [
+        [
+          {
+            "node": "15 - Ask Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16 - Normalize Date": {
+      "main": [
+        [
+          {
+            "node": "17 - Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "17 - Save Date": {
+      "main": [
+        [
+          {
+            "node": "18 - Ask Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "19 - Save Reference": {
+      "main": [
+        [
+          {
+            "node": "20 - Ask Recipients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21 - Save Recipients": {
+      "main": [
+        [
+          {
+            "node": "22 - Ask Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "23 - Save Details": {
+      "main": [
+        [
+          {
+            "node": "24 - Generate Letter Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "25 - Extract Draft": {
+      "main": [
+        [
+          {
+            "node": "26 - Save Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "26 - Save Draft": {
+      "main": [
+        [
+          {
+            "node": "26a - Split Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "26a - Split Draft": {
+      "main": [
+        [
+          {
+            "node": "26b - Earlier Parts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "27 - Send Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "26b - Earlier Parts": {
+      "main": [
+        [
+          {
+            "node": "26c - Send Draft Part",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "28 - Approval Router": {
+      "main": [
+        [
+          {
+            "node": "29 - Start Generation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "30 - Start Revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "28a - Cancel Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "29 - Start Generation": {
+      "main": [
+        [
+          {
+            "node": "34 - Prepare Renderer Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "30 - Start Revision": {
+      "main": [
+        [
+          {
+            "node": "31 - Ask Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "28a - Cancel Delete Session": {
+      "main": [
+        [
+          {
+            "node": "28b - Cancel Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "32a - Extract Revised Draft": {
+      "main": [
+        [
+          {
+            "node": "33 - Save Revised Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "33 - Save Revised Draft": {
+      "main": [
+        [
+          {
+            "node": "26a - Split Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "34 - Prepare Renderer Payload": {
+      "main": [
+        [
+          {
+            "node": "35 - Generate DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "35 - Generate DOCX": {
+      "main": [
+        [
+          {
+            "node": "36 - Generate PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "36 - Generate PDF": {
+      "main": [
+        [
+          {
+            "node": "37 - Rename Binary Files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "37 - Rename Binary Files": {
+      "main": [
+        [
+          {
+            "node": "37a - Create Letter Folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "37a - Create Letter Folder": {
+      "main": [
+        [
+          {
+            "node": "37b - Restore Payload (Folder)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "37b - Restore Payload (Folder)": {
+      "main": [
+        [
+          {
+            "node": "38 - Upload DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "38 - Upload DOCX": {
+      "main": [
+        [
+          {
+            "node": "38a - Restore Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "38a - Restore Payload": {
+      "main": [
+        [
+          {
+            "node": "39 - Upload PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "39 - Upload PDF": {
+      "main": [
+        [
+          {
+            "node": "39a - Restore Final Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "39a - Restore Final Payload": {
+      "main": [
+        [
+          {
+            "node": "40a - Restore Email Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "40a - Restore Email Payload": {
+      "main": [
+        [
+          {
+            "node": "41 - Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "41 - Send Email": {
+      "main": [
+        [
+          {
+            "node": "42 - Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "41a - Set Email Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "42 - Delete Session": {
+      "main": [
+        [
+          {
+            "node": "43 - Telegram Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "41a - Set Email Failed": {
+      "main": [
+        [
+          {
+            "node": "41b - Email Failed Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E1 - Retry Router": {
+      "main": [
+        [
+          {
+            "node": "E2 - Set Retrying",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "28a - Cancel Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "E5 - Ask Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E2 - Set Retrying": {
+      "main": [
+        [
+          {
+            "node": "E3 - Download DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E3 - Download DOCX": {
+      "main": [
+        [
+          {
+            "node": "E4 - Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E4 - Download PDF": {
+      "main": [
+        [
+          {
+            "node": "40a - Restore Email Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "G1 - Set Generation Failed": {
+      "main": [
+        [
+          {
+            "node": "G2 - Generation Failed Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "R1 - Has Draft?": {
+      "main": [
+        [
+          {
+            "node": "R2 - Back To Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "R3 - Retry Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "R2 - Back To Approval": {
+      "main": [
+        [
+          {
+            "node": "26a - Split Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "R3 - Retry Draft": {
+      "main": [
+        [
+          {
+            "node": "24 - Generate Letter Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "24 - Generate Letter Draft": {
+      "main": [
+        [
+          {
+            "node": "25 - Extract Draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "32 - AI Revision": {
+      "main": [
+        [
+          {
+            "node": "32a - Extract Revised Draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "G1 - Set Generation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4c43811c-a9e4-4c1a-95c4-4f2376e1b93c",
+  "meta": {
+    "instanceId": "95ccafb8554382f4f23e01a70ea15957f1fc239363af561492efb7e1a5084e4f"
+  },
+  "nodeGroups": [],
+  "id": "rZdknYB8wruCNnBU",
+  "tags": []
+}
